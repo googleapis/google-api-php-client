@@ -181,15 +181,9 @@ class Client
      */
     public function __construct(array $config = [])
     {
-        $universeDomain = $config['universe_domain']
-            ?? (getenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN') ?: GetUniverseDomainInterface::DEFAULT_UNIVERSE_DOMAIN);
-        $defaultBasePath = $universeDomain
-            ? str_replace('UNIVERSE_DOMAIN', $universeDomain, self::API_BASE_PATH_TEMPLATE)
-            : self::API_BASE_PATH;
-
         $this->config = array_merge([
             'application_name' => '',
-            'base_path' => $defaultBasePath,
+            'base_path' => self::API_BASE_PATH_TEMPLATE,
             'client_id' => '',
             'client_secret' => '',
             'credentials' => null,
@@ -219,7 +213,8 @@ class Client
             'token_callback' => null,
             'jwt' => null,
             'api_format_v2' => false,
-            'universe_domain' => $universeDomain,
+            'universe_domain' => getenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN')
+                ?: GetUniverseDomainInterface::DEFAULT_UNIVERSE_DOMAIN,
         ], $config);
 
         if (!is_null($this->config['credentials'])) {
@@ -1010,25 +1005,20 @@ class Client
 
     public function setConfig($name, $value)
     {
-        if ($name === 'universe_domain' && is_string($value) && $value !== '') {
-            $previousUniverse = $this->getUniverseDomain();
-            $previousDefault = $previousUniverse
-                ? str_replace('UNIVERSE_DOMAIN', $previousUniverse, self::API_BASE_PATH_TEMPLATE)
-                : self::API_BASE_PATH;
-            if ($this->config['base_path'] === $previousDefault) {
-                $this->config['base_path'] = str_replace(
-                    'UNIVERSE_DOMAIN',
-                    $value,
-                    self::API_BASE_PATH_TEMPLATE
-                );
-            }
-        }
         $this->config[$name] = $value;
     }
 
     public function getConfig($name, $default = null)
     {
-        return isset($this->config[$name]) ? $this->config[$name] : $default;
+        if (!isset($this->config[$name])) {
+            return $default;
+        }
+        if ($name === 'base_path' && is_string($this->config[$name])) {
+            $universeDomain = $this->getUniverseDomain()
+                ?: GetUniverseDomainInterface::DEFAULT_UNIVERSE_DOMAIN;
+            return str_replace('UNIVERSE_DOMAIN', $universeDomain, $this->config[$name]);
+        }
+        return $this->config[$name];
     }
 
     /**
@@ -1260,13 +1250,8 @@ class Client
 
     protected function createDefaultHttpClient()
     {
-        $basePath = $this->config['base_path'];
-        $universeDomain = $this->getUniverseDomain();
-        if (is_string($basePath) && is_string($universeDomain) && $universeDomain !== '') {
-            $basePath = str_replace('UNIVERSE_DOMAIN', $universeDomain, $basePath);
-        }
         $options = [
-            'base_uri' => $basePath,
+            'base_uri' => $this->getConfig('base_path'),
             'http_errors' => false,
         ];
 
