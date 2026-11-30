@@ -61,6 +61,7 @@ class Client
     const OAUTH2_TOKEN_URI = 'https://oauth2.googleapis.com/token';
     const OAUTH2_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
     const API_BASE_PATH = 'https://www.googleapis.com';
+    private const API_BASE_PATH_TEMPLATE = 'https://www.UNIVERSE_DOMAIN';
 
     /**
      * @var ?OAuth2 $auth
@@ -182,7 +183,7 @@ class Client
     {
         $this->config = array_merge([
             'application_name' => '',
-            'base_path' => self::API_BASE_PATH,
+            'base_path' => self::API_BASE_PATH_TEMPLATE,
             'client_id' => '',
             'client_secret' => '',
             'credentials' => null,
@@ -1009,7 +1010,15 @@ class Client
 
     public function getConfig($name, $default = null)
     {
-        return isset($this->config[$name]) ? $this->config[$name] : $default;
+        if (!isset($this->config[$name])) {
+            return $default;
+        }
+        if ($name === 'base_path' && is_string($this->config[$name])) {
+            $universeDomain = $this->getUniverseDomain()
+                ?: GetUniverseDomainInterface::DEFAULT_UNIVERSE_DOMAIN;
+            return str_replace('UNIVERSE_DOMAIN', $universeDomain, $this->config[$name]);
+        }
+        return $this->config[$name];
     }
 
     /**
@@ -1242,7 +1251,7 @@ class Client
     protected function createDefaultHttpClient()
     {
         $options = [
-            'base_uri' => $this->config['base_path'],
+            'base_uri' => $this->getConfig('base_path'),
             'http_errors' => false,
         ];
 
