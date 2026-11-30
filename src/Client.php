@@ -61,6 +61,7 @@ class Client
     const OAUTH2_TOKEN_URI = 'https://oauth2.googleapis.com/token';
     const OAUTH2_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
     const API_BASE_PATH = 'https://www.googleapis.com';
+    private const API_BASE_PATH_TEMPLATE = 'https://www.UNIVERSE_DOMAIN';
 
     /**
      * @var ?OAuth2 $auth
@@ -180,9 +181,15 @@ class Client
      */
     public function __construct(array $config = [])
     {
+        $universeDomain = $config['universe_domain']
+            ?? (getenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN') ?: GetUniverseDomainInterface::DEFAULT_UNIVERSE_DOMAIN);
+        $defaultBasePath = $universeDomain
+            ? str_replace('UNIVERSE_DOMAIN', $universeDomain, self::API_BASE_PATH_TEMPLATE)
+            : self::API_BASE_PATH;
+
         $this->config = array_merge([
             'application_name' => '',
-            'base_path' => self::API_BASE_PATH,
+            'base_path' => $defaultBasePath,
             'client_id' => '',
             'client_secret' => '',
             'credentials' => null,
@@ -212,8 +219,7 @@ class Client
             'token_callback' => null,
             'jwt' => null,
             'api_format_v2' => false,
-            'universe_domain' => getenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN')
-                ?: GetUniverseDomainInterface::DEFAULT_UNIVERSE_DOMAIN,
+            'universe_domain' => $universeDomain,
         ], $config);
 
         if (!is_null($this->config['credentials'])) {
@@ -1004,6 +1010,19 @@ class Client
 
     public function setConfig($name, $value)
     {
+        if ($name === 'universe_domain' && is_string($value) && $value !== '') {
+            $previousUniverse = $this->getUniverseDomain();
+            $previousDefault = $previousUniverse
+                ? str_replace('UNIVERSE_DOMAIN', $previousUniverse, self::API_BASE_PATH_TEMPLATE)
+                : self::API_BASE_PATH;
+            if ($this->config['base_path'] === $previousDefault) {
+                $this->config['base_path'] = str_replace(
+                    'UNIVERSE_DOMAIN',
+                    $value,
+                    self::API_BASE_PATH_TEMPLATE
+                );
+            }
+        }
         $this->config[$name] = $value;
     }
 
@@ -1241,8 +1260,13 @@ class Client
 
     protected function createDefaultHttpClient()
     {
+        $basePath = $this->config['base_path'];
+        $universeDomain = $this->getUniverseDomain();
+        if (is_string($basePath) && is_string($universeDomain) && $universeDomain !== '') {
+            $basePath = str_replace('UNIVERSE_DOMAIN', $universeDomain, $basePath);
+        }
         $options = [
-            'base_uri' => $this->config['base_path'],
+            'base_uri' => $basePath,
             'http_errors' => false,
         ];
 

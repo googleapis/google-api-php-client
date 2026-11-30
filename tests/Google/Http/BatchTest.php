@@ -20,11 +20,15 @@
 
 namespace Google\Tests\Http;
 
+use Google\Client;
 use Google\Tests\BaseTest;
 use Google\Http\Batch;
 use Google\Service\Books;
 use Google\Service\Storage;
 use Google\Service\Exception as ServiceException;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
@@ -142,5 +146,28 @@ class BatchTest extends BaseTest
         $this->assertStringContainsString('multipart/related', $request->getHeaderLine('content-type'));
         $this->assertStringContainsString('/upload/', $request->getUri()->getPath());
         $this->assertStringContainsString('uploadType=multipart', $request->getUri()->getQuery());
+    }
+
+    public function testExecuteUsesUniverseDomainBasePath()
+    {
+        $mockHandler = new MockHandler([
+            new Response(200, ['Content-Type' => 'multipart/mixed; boundary=test_boundary'], ''),
+        ]);
+        $httpClient = new GuzzleClient([
+            'handler' => HandlerStack::create($mockHandler),
+        ]);
+
+        $client = new Client([
+            'universe_domain' => 'example.com',
+        ]);
+        $client->setHttpClient($httpClient);
+
+        $batch = new Batch($client, 'test_boundary');
+        $batch->add(new Request('GET', '/storage/v1/b/test-bucket'), 'key1');
+        $batch->execute();
+
+        $lastRequest = $mockHandler->getLastRequest();
+        $this->assertNotNull($lastRequest);
+        $this->assertSame('https://www.example.com/batch', (string) $lastRequest->getUri());
     }
 }

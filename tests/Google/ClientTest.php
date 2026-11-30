@@ -1049,4 +1049,50 @@ class ClientTest extends BaseTest
         ]);
         $client->authorize();
     }
+
+    public function testBasePathUsesUniverseDomain()
+    {
+        $client = new Client([
+            'universe_domain' => 'example.com',
+        ]);
+
+        $this->assertSame('https://www.example.com', $client->getConfig('base_path'));
+        $this->assertSame(
+            'https://www.example.com',
+            (string) $client->getHttpClient()->getConfig('base_uri')
+        );
+    }
+
+    public function testBasePathUsesUniverseDomainEnvVar()
+    {
+        $previousUniverse = getenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN');
+        putenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN=example.com');
+
+        try {
+            $client = new Client();
+
+            $this->assertSame('https://www.example.com', $client->getConfig('base_path'));
+            $this->assertSame(
+                'https://www.example.com',
+                (string) $client->getHttpClient()->getConfig('base_uri')
+            );
+        } finally {
+            if ($previousUniverse === false) {
+                putenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN');
+            } else {
+                putenv('GOOGLE_CLOUD_UNIVERSE_DOMAIN=' . $previousUniverse);
+            }
+        }
+    }
+
+    public function testSetConfigUniverseDomainUpdatesDefaultBasePath()
+    {
+        $client = new Client();
+        $client->setConfig('universe_domain', 'example.com');
+        $this->assertSame('https://www.example.com', $client->getConfig('base_path'));
+
+        $customClient = new Client(['base_path' => 'https://custom.example.org']);
+        $customClient->setConfig('universe_domain', 'example.com');
+        $this->assertSame('https://custom.example.org', $customClient->getConfig('base_path'));
+    }
 }
