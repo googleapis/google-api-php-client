@@ -20,13 +20,15 @@ jobs:
                     composer-flags: "--prefer-lowest "
         name: PHP ${{ matrix.php }} ${{ matrix.composer-flags }}Unit Test
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
+              with:
+                persist-credentials: false
             - name: Setup PHP
-              uses: shivammathur/setup-php@v2
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
               with:
                 php-version: ${{ matrix.php }}
             - name: Install Dependencies
-              uses: nick-invision/retry@v2
+              uses: nick-invision/retry@14672906e672a08bd6eeb15720e9ed3ce869cdd4 # v2
               with:
                 timeout_minutes: 10
                 max_attempts: 3
@@ -38,13 +40,15 @@ jobs:
         runs-on: ubuntu-latest
         name: PHP Style Check
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
+              with:
+                persist-credentials: false
             - name: Setup PHP
-              uses: shivammathur/setup-php@v2
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
               with:
                 php-version: "8.1"
             - name: Install Dependencies
-              uses: nick-invision/retry@v2
+              uses: nick-invision/retry@14672906e672a08bd6eeb15720e9ed3ce869cdd4 # v2
               with:
                 timeout_minutes: 10
                 max_attempts: 3
@@ -55,9 +59,11 @@ jobs:
         runs-on: ubuntu-latest
         name: PHPStan Static Analysis
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
+              with:
+                persist-credentials: false
             - name: Install PHP
-              uses: shivammathur/setup-php@v2
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
               with:
                 php-version: '8.1'
             - name: Run Script
@@ -70,9 +76,11 @@ jobs:
         name: Verify Google\Client::LIBVER
         steps:
 
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
+              with:
+                persist-credentials: false
             - name: Setup PHP
-              uses: shivammathur/setup-php@v2
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
               with:
                 php-version: '8.1'
             - name: Verify libver
