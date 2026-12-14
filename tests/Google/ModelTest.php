@@ -286,4 +286,52 @@ class ModelTest extends BaseTest
         $this->assertEquals(0, $creativeAsset->getDuration());
         $this->assertEquals('unknown', $creativeAsset->getDurationType());
     }
+
+    public function testMapTypesDoesNotOverwriteProtectedProperties()
+    {
+        $event = new Calendar\Event([
+            'creatorType' => \stdClass::class,
+            'creator_data_type' => 'array',
+            'creator' => ['displayName' => 'Test User'],
+            'eventType' => 'default',
+        ]);
+
+        $this->assertInstanceOf(Calendar\EventCreator::class, $event->getCreator());
+        $this->assertEquals('Test User', $event->getCreator()->getDisplayName());
+        $this->assertEquals('default', $event->getEventType());
+    }
+
+    public function testOffsetSetDoesNotOverwriteProtectedProperties()
+    {
+        $event = new Calendar\Event();
+        $event['creatorType'] = \stdClass::class;
+
+        $this->assertEquals(\stdClass::class, $event['creatorType']);
+        $this->assertEquals(
+            Calendar\EventCreator::class,
+            (new \ReflectionProperty($event, 'creatorType'))->getValue($event)
+        );
+    }
+
+    public function testPublicTypePropertyIsNotUsedAsKeyType()
+    {
+        $creativeAsset = new Dfareporting\CreativeAsset([
+            'durationType' => \stdClass::class,
+            'duration' => 10,
+        ]);
+
+        $this->assertEquals(10, $creativeAsset->getDuration());
+        $this->assertEquals(\stdClass::class, $creativeAsset->getDurationType());
+    }
+
+    public function testDynamicPublicPropertyStillWorksWithOffsetAccess()
+    {
+        $model = new Model();
+        $model->customField = 'initial';
+        $this->assertTrue(isset($model['customField']));
+        $this->assertEquals('initial', $model['customField']);
+
+        $model['customField'] = 'updated';
+        $this->assertEquals('updated', $model->customField);
+    }
 }
