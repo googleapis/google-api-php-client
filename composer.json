@@ -43,9 +43,6 @@
     "extra": {
         "branch-alias": {
             "dev-main": "2.x-dev"
-        },
-        "component": {
-            "entry": "src/Client.php"
         }
     }
 }
