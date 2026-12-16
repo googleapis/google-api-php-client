@@ -1,3 +1,5 @@
-releaseType: php-yoshi
+releaseType: simple
 handleGHRelease: true
 primaryBranch: main
+extraFiles:
+  - src/Client.php

@@ -53,7 +53,7 @@ class Client
 {
     // Release Please updates the VERSION constant. This workaround ensures the LIBVER constant
     // will be updated for each release as well.
-    private const VERSION = '2.20.3';
+    private const VERSION = '2.20.3'; // x-release-please-version
     const LIBVER = self::VERSION;
 
     const USER_AGENT_SUFFIX = "google-api-php-client/";
